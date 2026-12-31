@@ -1,0 +1,173 @@
+
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SECRET LOVE 💗</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#100914;color:white;font-family:Arial,sans-serif;padding:25px}
+main{max-width:480px;margin:35px auto}
+h1{text-align:center;font-size:38px;letter-spacing:3px}
+h1 span{color:#ff4d91}
+.sub{text-align:center;color:#d5a9bc}
+.card{background:#211526;padding:23px;border-radius:22px;border:1px solid #59334b}
+label{display:block;margin:17px 0 8px}
+input,textarea{width:100%;padding:14px;border-radius:12px;background:#120d17;color:white;border:1px solid #75435d;font-size:15px}
+textarea{height:150px;resize:vertical}
+button{width:100%;padding:15px;margin-top:17px;border:0;border-radius:12px;background:linear-gradient(90deg,#ff4388,#b52e85);color:white;font-size:16px;font-weight:bold}
+img{max-width:100%;border-radius:14px;margin-top:12px}
+.hide{display:none}
+.note{font-size:12px;color:#c9aaba;line-height:1.6}
+</style>
+</head>
+<body>
+<main>
+<h1>SECRET <span>LOVE</span> 💗</h1>
+<p class="sub">Say what your heart can't.</p>
+
+<section class="card" id="form">
+<label>Хэнд зориулж байна?</label>
+<input id="to" placeholder="Нэр эсвэл хоч">
+
+<label>Зүрхэндээ хадгалсан үгээ бич...</label>
+<textarea id="message" placeholder="Чамд хэлэхийг хүссэн зүйл минь..."></textarea>
+
+<label>Зураг оруулах 🖼️</label>
+<input id="photo" type="file" accept="image/*">
+<img id="preview" class="hide">
+
+<label>
+<input id="anonymous" type="checkbox" checked style="width:auto">
+ Нэрээ нууцлах
+</label>
+
+<div id="senderBox" class="hide">
+<label>Таны нэр</label>
+<input id="sender" placeholder="Нэрээ бич">
+</div>
+
+<button onclick="createLink()">💌 CREATE SECRET LINK</button>
+<p class="note">Зөвхөн хуваалцсан линктэй хүн захидлыг үзнэ. Хувийн мэдээлэл оруулахгүй байхыг зөвлөе.</p>
+</section>
+
+<section class="card hide" id="result">
+<h2>💗 Таны захидал бэлэн!</h2>
+<input id="link" readonly>
+<button onclick="copyLink()">COPY LINK</button>
+<button onclick="shareLink()">SHARE TO INSTAGRAM</button>
+</section>
+
+<section class="card hide" id="letter">
+<h2 id="hello"></h2>
+<img id="receivedPhoto" class="hide">
+<p id="receivedMessage" style="white-space:pre-wrap;line-height:1.8"></p>
+<p id="receivedSender" style="color:#ff85b2"></p>
+</section>
+</main>
+
+<script>
+let photoData="";
+
+const photo=document.getElementById("photo");
+photo.onchange=()=>{
+ const file=photo.files[0];
+ if(!file)return;
+ if(file.size>3*1024*1024){
+ alert("3MB-аас бага зураг сонгоорой.");
+ photo.value="";
+ return;
+ }
+ const reader=new FileReader();
+ reader.onload=()=>{
+ photoData=reader.result;
+ document.getElementById("preview").src=photoData;
+ document.getElementById("preview").classList.remove("hide");
+ };
+ reader.readAsDataURL(file);
+};
+
+document.getElementById("anonymous").onchange=e=>{
+ document.getElementById("senderBox").classList.toggle("hide",e.target.checked);
+};
+
+function encode(data){
+ const bytes=new TextEncoder().encode(JSON.stringify(data));
+ let binary="";
+ bytes.forEach(b=>binary+=String.fromCharCode(b));
+ return btoa(binary).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+}
+
+function decode(value){
+ value=value.replace(/-/g,"+").replace(/_/g,"/");
+ value+="=".repeat((4-value.length%4)%4);
+ const binary=atob(value);
+ const bytes=Uint8Array.from(binary,c=>c.charCodeAt(0));
+ return JSON.parse(new TextDecoder().decode(bytes));
+}
+
+function createLink(){
+ const message=document.getElementById("message").value.trim();
+ if(!message){alert("Захидлаа бичээрэй!");return;}
+
+ const data={
+ to:document.getElementById("to").value,
+ message,
+ sender:document.getElementById("anonymous").checked
+ ?"Нууц хүн"
+ :document.getElementById("sender").value||"Нууц хүн",
+ photo:photoData
+ };
+
+ const url=location.href.split("#")[0]+"#love="+encode(data);
+
+ if(url.length>180000){
+ alert("Зурагтай линк хэт урт байна. Жижиг зураг сонгоорой.");
+ return;
+ }
+
+ document.getElementById("link").value=url;
+ document.getElementById("form").classList.add("hide");
+ document.getElementById("result").classList.remove("hide");
+}
+
+async function copyLink(){
+ const link=document.getElementById("link").value;
+ try{
+ await navigator.clipboard.writeText(link);
+ alert("Линк хуулагдлаа!");
+ }catch(e){
+ document.getElementById("link").select();
+ document.execCommand("copy");
+ alert("Линк хуулагдлаа!");
+ }
+}
+
+async function shareLink(){
+ const url=document.getElementById("link").value;
+ if(navigator.share){
+ try{await navigator.share({title:"SECRET LOVE 💗",text:"Чамд нэг нууц захидал байна.",url});}
+ catch(e){}
+ }else{await copyLink();}
+}
+
+if(location.hash.startsWith("#love=")){
+ try{
+ const data=decode(location.hash.slice(6));
+ document.getElementById("form").classList.add("hide");
+ document.getElementById("result").classList.add("hide");
+ document.getElementById("letter").classList.remove("hide");
+ document.getElementById("hello").textContent=
+ data.to?"Сайн уу, "+data.to+"! 💗":"Чамд нэг захидал байна 💗";
+ document.getElementById("receivedMessage").textContent=data.message;
+ document.getElementById("receivedSender").textContent="— "+data.sender;
+ if(data.photo){
+ document.getElementById("receivedPhoto").src=data.photo;
+ document.getElementById("receivedPhoto").classList.remove("hide");
+ }
+ }catch(e){alert("Захидлын линк буруу байна.");}
+}
+</script>
+</body>
+</html>
